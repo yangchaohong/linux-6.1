@@ -1,0 +1,363 @@
+/*
+* Allwinner Technology CO., Ltd. sun8iw21p1 soc board.
+*
+* soc board support.
+*/
+/dts-v1/;
+
+#include "sun8iw21p1.dtsi"
+#include <dt-bindings/input/input.h>
+
+/{
+	model = "ABCore V851SE";
+	board = "V851se", "ABCore V851SE";
+	compatible = "allwinner,v851se", "arm,sun8iw21p1";
+	aliases {
+		serial0 = &uart0;
+	};
+	
+	chosen {
+		stdout-path = "serial0:115200n8";
+		// bootargs = "root=/dev/mmcblk0p2 earlyprintk=sunxi-uart,0x02500000 loglevel=8 initcall_debug=0 rootwait console=ttyS0 init=/init";
+	};
+	
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		brightness-levels = <0 1 2 3 8 14 21 32 46 60 80 100>;
+		default-brightness-level = <6>;
+		pwms = <&pwm 0 500000 0>;
+	};
+	
+	wifi_pwrseq: wifi-pwrseq {
+		compatible = "mmc-pwrseq-simple";
+		reset-gpios = <&pio 4 6 GPIO_ACTIVE_LOW>; /* PE6 */
+	};
+};
+
+&pio {
+    pinctrl_keypad: keypad_pins {
+		pins = "PA0";
+		function = "gpio_in";
+	};
+
+	uart0_pins_a: uart0_pins@0 {
+		pins = "PH9", "PH10";
+		function = "uart0";
+	};
+	
+	uart0_pins_b: uart0_pins@1 {
+		pins = "PH9", "PH10";
+		function = "gpio_in";
+	};
+	
+	uart2_pins_a: uart2_pins@0 {
+		pins = "PE12", "PE13";
+		function = "uart2";
+	};
+	
+	uart2_pins_b: uart2_pins@1 {
+		pins = "PE12", "PE13";
+		function = "gpio_in";
+	};
+	
+	spi3_pins: spi3-pins {
+		pins = "PH11", "PH12", "PH14";
+		function = "spi3";
+	};
+	
+	twi3_pins_default: twi3@0 {
+		pins = "PA8", "PA9";
+		function = "twi3";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+	
+	twi3_pins_sleep: twi3@1 {
+		pins = "PA8", "PA9";
+		function = "gpio_in";
+	};
+	
+	pwm0_pin_active: pwm0@0 {
+		pins = "PA6";
+		function = "pwm0";
+	};
+	
+	pwm0_pin_sleep: pwm0@1 {
+		pins = "PA6";
+		function = "gpio_in";
+		bias-pull-down;
+	};
+	
+	pwm11_pin_active: pwm11@0 {
+		pins = "PD12";
+		function = "pwm11";
+	};
+	
+	pwm11_pin_sleep: pwm11@1 {
+		pins = "PD12";
+		function = "gpio_in";
+		bias-pull-down;
+	};
+	
+	gmac0_pins_active: gmac0@0 {
+		pins = "PD1", "PD2", "PD3", "PD4",
+		"PD5", "PD6", "PD7","PD9",
+		"PD10", "PD11";
+		function = "ephy";
+		drive-strength = <30>;
+		bias-pull-up;
+	};
+	
+	gmac0_pins_sleep: gmac0@1 {
+		pins = "PD1", "PD2", "PD3", "PD4",
+		"PD5", "PD6", "PD7","PD9",
+		"PD10", "PD11";
+		function = "io_disabled";
+	};
+};
+
+&uart0 {
+	pinctrl-names = "default", "sleep";
+	pinctrl-0 = <&uart0_pins_a>;
+	pinctrl-1 = <&uart0_pins_b>;
+	status = "okay";
+};
+
+&uart2 {
+	pinctrl-names = "default", "sleep";
+	pinctrl-0 = <&uart2_pins_a>;
+	pinctrl-1 = <&uart2_pins_b>;
+	status = "disabled";
+};
+
+&spi3 {
+	pinctrl-0 = <&spi3_pins>;
+	pinctrl-names = "default";
+	sunxi,spi-bus-mode = <SUNXI_SPI_BUS_MASTER>;
+	sunxi,spi-cs-mode = <SUNXI_SPI_CS_AUTO>;
+	status = "okay";
+	
+	st75256@0 {
+		compatible = "st75256";
+		reg = <0>;// 片选号 CS0
+		spi-max-frequency = <30000000>;// SPI时钟频率，30MHz
+		reset-gpios = <&pio 7 0 0>;// RESET引脚，GPIO17，低电平有效
+		dc-gpios = <&pio 7 13 0>;// DC引脚，GPIO18，高电平为数据
+	};
+};
+
+&sdc2 {
+	non-removable;
+	bus-width = <4>;
+	mmc-ddr-3_3v;
+	/*mmc-hs200-1_8v;*/
+	/*mmc-hs400-1_8v;*/
+	no-sdio;
+	/delete-property/ no-sd;
+	no-mmc;
+	ctl-spec-caps = <0x8>;
+	cap-mmc-highspeed;
+	sunxi-signal-vol-sw-without-pmu;
+	sunxi-power-save-mode;
+	/*sunxi-dis-signal-vol-sw;*/
+	max-frequency = <50000000>;
+	/*vmmc-supply = <&reg_dcdc1>;*/
+	/*emmc io vol 3.3v*/
+	/*vqmmc-supply = <&reg_aldo1>;*/
+	/*emmc io vol 1.8v*/
+	/*vqmmc-supply = <&reg_eldo1>;*/
+	status = "disabled";
+};
+
+&sdc0 {
+	bus-width = <4>;
+	/*cd-gpios = <&pio PF 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;*/
+	non-removable;
+	broken-cd;
+	/*cd-inverted*/
+	/*data3-detect;*/
+	/*card-pwr-gpios = <&pio PH 0 1 1 2 0xffffffff>;*/
+	cd-used-24M;
+	cap-sd-highspeed;
+	/*sd-uhs-sdr50;*/
+	/*sd-uhs-ddr50;*/
+	/*sd-uhs-sdr104;*/
+	no-sdio;
+	no-mmc;
+	sunxi-signal-vol-sw-without-pmu;
+	sunxi-power-save-mode;
+	/*sunxi-dis-signal-vol-sw;*/
+	max-frequency = <50000000>;
+	ctl-spec-caps = <0x408>;
+	/* vmmc-supply = <&reg_dcdc1>; */
+	/* vqmmc33sw-supply = <&reg_dcdc1>; */
+	/* vdmmc33sw-supply = <&reg_dcdc1>; */
+	/* vqmmc18sw-supply = <&reg_bldo1>; */
+	/* vdmmc18sw-supply = <&reg_bldo1>; */
+	/delete-property/ pinctrl-2;
+	status = "okay";
+};
+
+&sdc1 {
+	bus-width = <4>;
+	no-mmc;
+	no-sd;
+	cap-sd-highspeed;
+    mmc-pwrseq = <&wifi_pwrseq>;
+	/*sd-uhs-sdr12*/
+	/*sd-uhs-sdr25*/
+	/*sd-uhs-sdr50;*/
+	/*sd-uhs-ddr50;*/
+	/*sd-uhs-sdr104*/
+	/*sunxi-power-save-mode;*/
+	/*sunxi-dis-signal-vol-sw;*/
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	ignore-pm-notify;
+	max-frequency = <50000000>;
+	ctl-spec-caps = <0x8>;
+	pinctrl-0 = <&sdc1_pins_a>;
+	pinctrl-1 = <&sdc1_pins_b>;
+	status = "okay";
+};
+
+/*
+*usb_port_type: usb mode. 0-device, 1-host, 2-otg.
+*usb_detect_type: usb hotplug detect mode. 0-none, 1-vbus/id detect, 2-id/dpdm detect.
+*usb_detect_mode: 0-thread scan, 1-id gpio interrupt.
+*usb_id_gpio: gpio for id detect.
+*usb_det_vbus_gpio: gpio for id detect. gpio or "axp_ctrl";
+*usb_wakeup_suspend：0-SUPER_STANDBY, 1-USB_STANDBY.
+*/
+&usbc0 {
+	device_type = "usbc0";
+	usb_port_type = <0x1>;
+	usb_detect_type = <0x0>;
+	usb_detect_mode = <0x0>;
+	usb_id_gpio;
+	usb_det_vbus_gpio;
+	/* det_vbus_supply = <&usb_power_supply>; */
+	usb_regulator_io = "nocare";
+	usb_wakeup_suspend = <0>;
+	usb_serial_unique = <0>;
+	usb_serial_number = "20080411";
+	status = "okay";
+};
+
+&udc {
+	/* det_vbus_supply = <&usb_power_supply>; */
+	status = "okay";
+};
+
+&ehci0 {
+	/* drvvbus-supply = <&reg_drivevbus>; */
+	status = "okay";
+};
+
+&ohci0 {
+	/* drvvbus-supply = <&reg_drivevbus>; */
+	status = "okay";
+};
+
+&mdio0 {
+	status = "okay";
+};
+
+&gmac0 {
+	phy-mode = "rmii";
+	pinctrl-names = "default", "sleep";
+	pinctrl-0 = <&gmac0_pins_active>;
+	pinctrl-1 = <&gmac0_pins_sleep>;
+	sunxi,phy-clk-type = <0x1>;
+	sunxi,pwm-channel = <11>;
+	status = "okay";
+};
+
+&twi3 {
+	clock-frequency = <400000>;
+	pinctrl-0 = <&twi3_pins_default>;
+	pinctrl-1 = <&twi3_pins_sleep>;
+	pinctrl-names = "default", "sleep";
+	/* For stability and backwards compatibility, we recommend setting ‘twi_drv_used’ to 1 */
+	twi_drv_used = <1>;
+	status = "okay";
+
+    keypad@34 {
+		compatible = "ti,tca8418";
+		reg = <0x34>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_keypad>;
+		interrupt-parent = <&pio>;
+		interrupts = <0 0 IRQ_TYPE_EDGE_FALLING>;
+		status = "okay";
+		
+		keypad,num-rows = <6>;
+		keypad,num-columns = <10>;
+		linux,keymap = <
+        MATRIX_KEY(0x05, 0x00, KEY_A)
+		MATRIX_KEY(0x04, 0x00, KEY_B)
+		MATRIX_KEY(0x03, 0x00, KEY_C)
+		MATRIX_KEY(0x02, 0x00, KEY_D)
+		MATRIX_KEY(0x01, 0x00, KEY_E)
+		MATRIX_KEY(0x00, 0x00, KEY_F)
+        MATRIX_KEY(0x02, 0x01, KEY_LEFT)
+		MATRIX_KEY(0x00, 0x01, KEY_RIGHT)
+        MATRIX_KEY(0x01, 0x01, KEY_UP)
+		MATRIX_KEY(0x01, 0x02, KEY_DOWN)
+		MATRIX_KEY(0x05, 0x01, KEY_G)
+		MATRIX_KEY(0x04, 0x01, KEY_H)
+		MATRIX_KEY(0x03, 0x01, KEY_I)
+		MATRIX_KEY(0x05, 0x02, KEY_J)
+        MATRIX_KEY(0x04, 0x02, KEY_K)
+        MATRIX_KEY(0x03, 0x02, KEY_L)
+        MATRIX_KEY(0x05, 0x03, KEY_M)
+        MATRIX_KEY(0x04, 0x03, KEY_N)
+        MATRIX_KEY(0x03, 0x03, KEY_O)
+        MATRIX_KEY(0x02, 0x03, KEY_P)
+        MATRIX_KEY(0x01, 0x03, KEY_BACKSPACE)
+        MATRIX_KEY(0x05, 0x04, KEY_Q)
+        MATRIX_KEY(0x04, 0x04, KEY_R)
+        MATRIX_KEY(0x03, 0x04, KEY_S)
+        MATRIX_KEY(0x02, 0x04, KEY_T)
+        MATRIX_KEY(0x01, 0x04, KEY_U)
+        MATRIX_KEY(0x05, 0x05, KEY_V)
+        MATRIX_KEY(0x04, 0x05, KEY_W)
+        MATRIX_KEY(0x03, 0x05, KEY_X)
+        MATRIX_KEY(0x02, 0x05, KEY_Y)
+        MATRIX_KEY(0x01, 0x05, KEY_Z)
+        MATRIX_KEY(0x05, 0x06, KEY_LEFTSHIFT)
+        MATRIX_KEY(0x04, 0x06, KEY_7)
+        MATRIX_KEY(0x03, 0x06, KEY_8)
+        MATRIX_KEY(0x02, 0x06, KEY_9)
+        MATRIX_KEY(0x01, 0x06, KEY_LEFTALT)
+        MATRIX_KEY(0x05, 0x07, KEY_LEFTCTRL)
+        MATRIX_KEY(0x04, 0x07, KEY_4)
+        MATRIX_KEY(0x03, 0x07, KEY_5)
+        MATRIX_KEY(0x02, 0x07, KEY_6)
+        MATRIX_KEY(0x01, 0x07, KEY_MINUS)
+        MATRIX_KEY(0x05, 0x08, KEY_TAB)
+        MATRIX_KEY(0x04, 0x08, KEY_1)
+        MATRIX_KEY(0x03, 0x08, KEY_2)
+        MATRIX_KEY(0x02, 0x08, KEY_3)
+        MATRIX_KEY(0x01, 0x08, KEY_EQUAL)
+        MATRIX_KEY(0x05, 0x09, KEY_SPACE)
+        MATRIX_KEY(0x04, 0x09, KEY_0)
+        MATRIX_KEY(0x03, 0x09, KEY_DOT)
+        MATRIX_KEY(0x02, 0x09, KEY_COMMA)
+        MATRIX_KEY(0x01, 0x09, KEY_ENTER)
+		>;
+		keypad,autorepeat;
+	};
+};
+
+&pwm0 {
+	pinctrl-0 = <&pwm0_pin_active>;
+	pinctrl-1 = <&pwm0_pin_sleep>;
+	status = "okay";
+};
+
+&pwm11 {
+	pinctrl-0 = <&pwm11_pin_active>;
+	pinctrl-1 = <&pwm11_pin_sleep>;
+	status = "okay";
+};
